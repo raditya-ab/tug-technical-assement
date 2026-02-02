@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Part 1: System Design - MyFuel Fleet Management</title>
+  <style>
+    * { box-sizing: border-box; }
+    
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      line-height: 1.6;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 40px;
+      color: #1a202c;
+      background: #fff;
+    }
+    
+    h1 {
+      color: #1a365d;
+      border-bottom: 3px solid #3182ce;
+      padding-bottom: 15px;
+      margin-bottom: 10px;
+      font-size: 2.2em;
+    }
+    
+    .subtitle {
+      color: #4a5568;
+      font-size: 1.1em;
+      margin-bottom: 30px;
+    }
+    
+    h2 {
+      color: #2c5282;
+      margin-top: 50px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #e2e8f0;
+      font-size: 1.6em;
+    }
+    
+    h3 {
+      color: #2b6cb0;
+      margin-top: 30px;
+      font-size: 1.3em;
+    }
+    
+    h4 {
+      color: #4a5568;
+      margin-top: 25px;
+      font-size: 1.1em;
+    }
+    
+    p { margin: 15px 0; color: #2d3748; }
+    
+    .toc {
+      background: #f7fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 25px 35px;
+      margin: 30px 0;
+    }
+    
+    .toc h3 { margin-top: 0; color: #2c5282; }
+    .toc ol { margin: 0; padding-left: 20px; }
+    .toc li { margin: 8px 0; }
+    .toc a { color: #3182ce; text-decoration: none; }
+    .toc a:hover { text-decoration: underline; }
+    
+    /* Tables */
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 25px 0;
+      font-size: 0.95em;
+    }
+    
+    th, td {
+      border: 1px solid #cbd5e0;
+      padding: 12px 15px;
+      text-align: left;
+    }
+    
+    th {
+      background: #2c5282;
+      color: white;
+      font-weight: 600;
+    }
+    
+    tr:nth-child(even) { background: #f7fafc; }
+    tr:hover { background: #edf2f7; }
+    
+    /* Code */
+    code {
+      background: #edf2f7;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 0.9em;
+      color: #c53030;
+    }
+    
+    pre {
+      background: #1a202c;
+      color: #e2e8f0;
+      padding: 20px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 0.85em;
+      line-height: 1.5;
+    }
+    
+    pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+    }
+    
+    .keyword { color: #f687b3; }
+    .string { color: #68d391; }
+    .comment { color: #718096; }
+    
+    /* Flowchart Container */
+    .flowchart-container {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 20px;
+      margin: 30px 0;
+      overflow-x: auto;
+    }
+    
+    .flowchart-svg {
+      display: block;
+      margin: 0 auto;
+    }
+    
+    /* ERD Styles */
+    .erd-container {
+      display: flex;
+      flex-direction: column;
+      gap: 30px;
+      padding: 30px;
+      background: #f8fafc;
+      border-radius: 12px;
+      margin: 30px 0;
+      border: 1px solid #e2e8f0;
+    }
+    
+    .erd-entity {
+      background: white;
+      border: 2px solid #3182ce;
+      border-radius: 8px;
+      overflow: hidden;
+      max-width: 450px;
+      margin: 0 auto;
+    }
+    
+    .erd-entity-header {
+      background: #3182ce;
+      color: white;
+      padding: 12px 20px;
+      font-weight: 600;
+      font-size: 1.1em;
+      text-align: center;
+    }
+    
+    .erd-row {
+      display: flex;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 0.9em;
+    }
+    
+    .erd-row:last-child { border-bottom: none; }
+    
+    .erd-key {
+      width: 50px;
+      padding: 8px 12px;
+      background: #edf2f7;
+      font-weight: 600;
+      color: #4a5568;
+      text-align: center;
+      border-right: 1px solid #e2e8f0;
+    }
+    
+    .erd-key.pk { background: #fef3c7; color: #92400e; }
+    .erd-key.fk { background: #e9d8fd; color: #553c9a; }
+    .erd-key.uk { background: #bee3f8; color: #2c5282; }
+    
+    .erd-field {
+      flex: 1;
+      padding: 8px 15px;
+      font-family: 'Consolas', monospace;
+      font-size: 0.9em;
+    }
+    
+    .erd-relation {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      color: #4a5568;
+      font-size: 0.9em;
+    }
+    
+    /* Architecture Diagram */
+    .arch-container {
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 30px;
+      margin: 30px 0;
+      border: 1px solid #e2e8f0;
+    }
+    
+    .arch-layer {
+      background: white;
+      border: 2px solid #3182ce;
+      border-radius: 12px;
+      margin: 20px 0;
+      overflow: hidden;
+    }
+    
+    .arch-layer-header {
+      background: #3182ce;
+      color: white;
+      padding: 10px 20px;
+      font-weight: 600;
+      text-align: center;
+    }
+    
+    .arch-layer-content {
+      padding: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      justify-content: center;
+    }
+    
+    .arch-component {
+      background: #edf2f7;
+      border: 1px solid #cbd5e0;
+      border-radius: 8px;
+      padding: 12px 20px;
+      text-align: center;
+      min-width: 140px;
+    }
+    
+    .arch-component.primary {
+      background: #ebf8ff;
+      border-color: #3182ce;
+    }
+    
+    .arch-databases {
+      display: flex;
+      gap: 30px;
+      justify-content: center;
+      margin-top: 20px;
+    }
+    
+    .arch-db {
+      background: white;
+      border: 2px solid #38a169;
+      border-radius: 12px;
+      padding: 20px 30px;
+      text-align: center;
+      min-width: 180px;
+    }
+    
+    .arch-db.redis { border-color: #e53e3e; }
+    .arch-db-icon { font-size: 2em; margin-bottom: 10px; }
+    
+    /* Info boxes */
+    .info-box {
+      background: #ebf8ff;
+      border-left: 4px solid #3182ce;
+      padding: 15px 20px;
+      margin: 20px 0;
+      border-radius: 0 8px 8px 0;
+    }
+    
+    .info-box.warning {
+      background: #fef3c7;
+      border-color: #d97706;
+    }
+    
+    .info-box.success {
+      background: #c6f6d5;
+      border-color: #38a169;
+    }
+    
+    ul, ol { padding-left: 25px; margin: 15px 0; }
+    li { margin: 10px 0; }
+    
+    @media print {
+      body { padding: 20px; }
+      h2 { page-break-before: always; }
+      h2:first-of-type { page-break-before: avoid; }
+      .flowchart-container, .erd-container, .arch-container, table { page-break-inside: avoid; }
+    }
+    
+    hr {
+      border: none;
+      border-top: 1px solid #e2e8f0;
+      margin: 40px 0;
+    }
+    
+    /* Flowchart Legend */
+    .flowchart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      justify-content: center;
+      margin-top: 20px;
+      padding: 15px;
+      background: white;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+    }
+    
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85em;
+    }
+    
+    .legend-shape {
+      width: 30px;
+      height: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Part 1: System Design</h1>
+  <p class="subtitle">MyFuel Fleet Management System - Technical Assessment</p>
+
+  <hr>
+
+  <div class="toc">
+    <h3>Table of Contents</h3>
+    <ol>
+      <li><a href="#summary">Executive Summary</a></li>
+      <li><a href="#flow">Flow Diagram</a></li>
+      <li><a href="#erd">Entity-Relationship Diagram (ERD)</a></li>
+      <li><a href="#architecture">System Architecture Design</a></li>
+      <li><a href="#scalability">Scalability Considerations</a></li>
+      <li><a href="#future">Future Extensions</a></li>
+    </ol>
+  </div>
+
+  <hr>
+
+  <h2 id="summary">1. Executive Summary</h2>
+  
+  <p>This document presents the system design for Fast-Logic's MyFuel fleet management transaction processing service. The design addresses the following core business requirements:</p>
+  
+  <ul>
+    <li><strong>Organizations</strong> maintain prepaid balance accounts</li>
+    <li><strong>Cards</strong> issued to organizations have daily/monthly spending limits</li>
+    <li><strong>Transactions</strong> are validated against balance and limits before approval</li>
+    <li>Spending limits reset at the start of each new day/month</li>
+  </ul>
+
+  <div class="info-box">
+    <strong>Core Flow:</strong> Petrol station sends transaction via webhook → System validates card, organization balance, and spending limits → Approves or rejects with specific reason
+  </div>
+
+  <hr>
+
+  <h2 id="flow">2. Flow Diagram</h2>
+  
+  <p>The following diagram illustrates the complete transaction processing flow from petrol station webhook to final response. Standard flowchart symbols are used:</p>
+
+  <div class="flowchart-container">
+    <svg class="flowchart-svg" width="900" height="1400" viewBox="0 0 900 1400">
+      <defs>
+        <!-- Arrow marker -->
+        <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+          <polygon points="0 0, 10 3.5, 0 7" fill="#4a5568"/>
+        </marker>
+        <!-- Gradient for terminal -->
+        <linearGradient id="terminalGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" style="stop-color:#667eea"/>
+          <stop offset="100%" style="stop-color:#764ba2"/>
+        </linearGradient>
+        <linearGradient id="successGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" style="stop-color:#38a169"/>
+          <stop offset="100%" style="stop-color:#2f855a"/>
+        </linearGradient>
+      </defs>
+      
+      <!-- START - Rounded rectangle (terminal) -->
+      <rect x="350" y="20" width="200" height="50" rx="25" ry="25" fill="url(#terminalGrad)"/>
+      <text x="450" y="52" text-anchor="middle" fill="white" font-weight="600" font-size="14">START</text>
+      
+      <!-- Arrow to Petrol Station -->
+      <line x1="450" y1="70" x2="450" y2="95" stroke="#4a5568" stroke-width="2" marker-end="url(#arrowhead)"/>
+      
+      <!-- Petrol Station - Parallelogram (Input/Output) -->
+      <polygon points="350,100 550,100 580,140 380,140" fill="#e9d8fd" stroke="#805ad5" stroke-width="2"/>
+      <text x="465" y="126" text-anchor="middle" fill="#553c9a" font-weight="500" font-size="13">Petrol Station Webhook</text>
+      
+      <!-- Arrow -->
+      <line x1="450" y1="140" x2="450" y2="165" stroke="#4a5568" stroke-width="2" marker-end="url(#arrowhead)"/>
+      
+      <!-- Validate Input - Diamond (Decision) -->
+      <polygon points="450,170 550,220 450,270 350,220" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+      <text x="450" y="215" text-anchor="middle" fill="#92400e" font-weight="500" font-size="12">Validate</text>
+      <text x="450" y="230" text-anchor="middle" fill="#92400e" font-weight="500" font-size="12">Input?</text>
+      
+      <!-- No branch - to Error -->
+      <line x1="550" y1="220" x2="680" y2="220" stroke="#4a5568" stroke-width="2" marker-end="url(#arrowhead)"/>
+      <text x="600" y="210" fill="#c53030" font-weight="600" font-size="11">No</text>
+      <rect x="690" y="200" width="120" height="40" rx="5" fill="#fed7d7" stroke="#c53030" stroke-width="2"/>
+      <text x="750" y="225" text-anchor="middle" fill="#742a2a" font-weight="500" font-size="12">400 Error</text>
+      
+      <!-- Yes branch -->
+      <line x1="450" y1="270" x2="450" y2="295" stroke="#4a5568" stroke-width="2" marker-end="url(#arrowhead)"/>
+      <text x="465" y="285" fill="#2f855a" font-weight="600" font-size="11">Yes</text>
+      
+      <!-- Start Transaction - Rectangle (Process) -->
+      <rect x="350" y="300" width="200" height="45" rx="5" fill="white" stroke="#3182ce" stroke-width="2"/>
+      <text x="450" y="328" text-anchor="middle" fill="#2c5282" font-weight="500" font-size="13">Start DB Transaction</text>
+      
+      <!-- Arrow -->
+      <line x1="450" y1="345" x2="450" y2="370" stroke="#4a5568" stroke-width="2" marker-end="url(#arrowhead)"/>
+      
+      <!-- Find Card - Diamond -->
+      <polygon points="450,375 560,430 450,485 340,430" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+      <text x="450" y="423" text-anchor="middle" fill="#92400e" font-weight="500" font-size="12">Card</text>
+      <text x="450" y="438" text-anchor="middle" fill="#92400e" font-weight="500" font-size="12">Found?</text>
+      
+      <!-- No branch -->
+      <line x1="560" y1="430" x2="680" y2="430" stroke="#4a5568" stroke-width="2" marker-end="url(#arrowhead)"/>
+      <text x="605" y="420" fill="#c53030" font-weight="600" font-size="11">No</text>
+      <rect x="690" y="410" width="140" height="40" rx="5" fill="#fed7d7" stroke="#c53030" stroke-width="2"/>
+      <text x="760" y="435" text-anchor="middle" fill="#742a2a" font-weight="500" font-size="11">card_not_found</text>
+      
+      <!-- Yes -->
+      <line x1="450" y1="485" x2="450" y2="510" stroke="#4a5568" stroke-width="2" marker-end="url(#arrowhead)"/>
+      <text x="465" y="500" fill="#2f855a" font-weight="600" font-size="11">Yes</text>
+      
+      <!-- Card Active - Diamond -->
+      <polygon points="450,515 560,570 450,625 340,570" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+      <text x="450" y="563" text-anchor="middle" fill="#92400e" font-weight="500" font-size="12">Card</text>
+      <text x="450" y="578" text-anchor="middle" fill="#92400e" font-weight="500" font-size="12">Active?</text>
+      
+      <!-- No branch -->
+      <line x1="560" y1="570" x2="680" y2="570" stroke="#4a5568" stroke-width="2" marker-end="url(#arrowhead)"/>
+      <text x="605" y="560" fill="#c53030" font-weight="600" font-size="11">No</text>
+      <rect x="690" y="550" width="140" height="40" rx="5" fill="#fed7d7" stroke="#c53030" stroke-width="2"/>
+      <text x="760" y="575" text-anchor="middle" fill="#742a2a" font-weight="500" font-size="11">card_inactive</text>
+      
+      <!-- Yes -->
+      <line x1="450" y1="625" x2="450" y2="650" stroke="#4a5568" stroke-width="2" marker-end="url(#arrowhead)"/>
+      <text x="465" y="640" fill="#2f855a" font-weight="600" font-size="11">Yes</text>
+      
+      <!-- Get Org & Reset - Rectangle -->
+      <rect x="325" y="655" width="250" height="45" rx="5" fill="white" stroke="#3182ce" stroke-width="2"/>
+      <text x="450" y="683" text-anchor="middle" fill="#2c5282" font-weight="500" font-size="13">Get Org (Lock) & Reset Usage</text>
+      
+      <!-- Arrow -->
+      <line x1="450" y1="700" x2="450" y2="725" stroke="#4a5568" stroke-width="2" marker-end="url(#arrowhead)"/>
+      
+      <!-- Balance Check - Diamond -->
+      <polygon points="450,730 570,790 450,850 330,790" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+      <text x="450" y="783" text-anchor="middle" fill="#92400e" font-weight="500" font-size="12">Balance</text>
+      <text x="450" y="798" text-anchor="middle" fill="#92400e" font-weight="500" font-size="12">Sufficient?</text>
+      
+      <!-- No branch -->
+      <line x1="570" y1="790" x2="680" y2="790" stroke="#4a5568" stroke-width="2" marker-end="url(#arrowhead)"/>
+      <text x="610" y="780" fill="#c53030" font-weight="600" font-size="11">No</text>
+      <rect x="690" y="770" width="160" height="40" rx="5" fill="#fed7d7" stroke="#c53030" stroke-width="2"/>
+      <text x="770" y="795" text-anchor="middle" fill="#742a2a" font-weight="500" font-size="11">insufficient_balance</text>
+      
+      <!-- Yes -->
+      <line x1="450" y1="850" x2="450" y2="875" stroke="#4a5568" stroke-width="2" marker-end="url(#arrowhead)"/>
+      <text x="465" y="865" fill="#2f855a" font-weight="600" font-size="11">Yes</text>
+      
+      <!-- Daily Limit - Diamond -->
+      <polygon points="450,880 570,940 450,1000 330,940" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+      <text x="450" y="933" text-anchor="middle" fill="#92400e" font-weight="500" font-size="12">Daily Limit</text>
+      <text x="450" y="948" text-anchor="middle" fill="#92400e" font-weight="500" font-size="12">OK?</text>
+      
+      <!-- No branch -->
+      <line x1="570" y1="940" x2="680" y2="940" stroke="#4a5568" stroke-width="2" marker-end="url(#arrowhead)"/>
+      <text x="610" y="930" fill="#c53030" font-weight="600" font-size="11">No</text>
+      <rect x="690" y="920" width="170" height="40" rx="5" fill="#fed7d7" stroke="#c53030" stroke-width="2"/>
+      <text x="775" y="945" text-anchor="middle" fill="#742a2a" font-weight="500" font-size="11">daily_limit_exceeded</text>
+      
+      <!-- Yes -->
+      <line x1="450" y1="1000" x2="450" y2="1025" stroke="#4a5568" stroke-width="2" marker-end="url(#arrowhead)"/>
+      <text x="465" y="1015" fill="#2f855a" font-weight="600" font-size="11">Yes</text>
+      
+      <!-- Monthly Limit - Diamond -->
+      <polygon points="450,1030 575,1090 450,1150 325,1090" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+      <text x="450" y="1083" text-anchor="middle" fill="#92400e" font-weight="500" font-size="12">Monthly Limit</text>
+      <text x="450" y="1098" text-anchor="middle" fill="#92400e" font-weight="500" font-size="12">OK?</text>
+      
+      <!-- No branch -->
+      <line x1="575" y1="1090" x2="680" y2="1090" stroke="#4a5568" stroke-width="2" marker-end="url(#arrowhead)"/>
+      <text x="615" y="1080" fill="#c53030" font-weight="600" font-size="11">No</text>
+      <rect x="690" y="1070" width="180" height="40" rx="5" fill="#fed7d7" stroke="#c53030" stroke-width="2"/>
+      <text x="780" y="1095" text-anchor="middle" fill="#742a2a" font-weight="500" font-size="11">monthly_limit_exceeded</text>
+      
+      <!-- Yes -->
+      <line x1="450" y1="1150" x2="450" y2="1175" stroke="#4a5568" stroke-width="2" marker-end="url(#arrowhead)"/>
+      <text x="465" y="1165" fill="#2f855a" font-weight="600" font-size="11">Yes</text>
+      
+      <!-- Process Transaction - Rectangle (Green) -->
+      <rect x="300" y="1180" width="300" height="50" rx="5" fill="#c6f6d5" stroke="#2f855a" stroke-width="2"/>
+      <text x="450" y="1200" text-anchor="middle" fill="#22543d" font-weight="500" font-size="12">Deduct Balance, Update Usage,</text>
+      <text x="450" y="1215" text-anchor="middle" fill="#22543d" font-weight="500" font-size="12">Create Transaction Record</text>
+      
+      <!-- Arrow -->
+      <line x1="450" y1="1230" x2="450" y2="1255" stroke="#4a5568" stroke-width="2" marker-end="url(#arrowhead)"/>
+      
+      <!-- Commit & Emit - Rectangle -->
+      <rect x="325" y="1260" width="250" height="45" rx="5" fill="white" stroke="#3182ce" stroke-width="2"/>
+      <text x="450" y="1288" text-anchor="middle" fill="#2c5282" font-weight="500" font-size="13">Commit & Emit Events</text>
+      
+      <!-- Arrow -->
+      <line x1="450" y1="1305" x2="450" y2="1330" stroke="#4a5568" stroke-width="2" marker-end="url(#arrowhead)"/>
+      
+      <!-- END - Rounded rectangle (terminal) -->
+      <rect x="350" y="1335" width="200" height="50" rx="25" ry="25" fill="url(#successGrad)"/>
+      <text x="450" y="1367" text-anchor="middle" fill="white" font-weight="600" font-size="14">END (Success)</text>
+      
+      <!-- Connector lines for rejection paths going to single end point -->
+      <!-- All rejections go to a common "Reject & End" -->
+      <line x1="750" y1="240" x2="750" y2="260" stroke="#4a5568" stroke-width="1.5"/>
+      <line x1="760" y1="450" x2="760" y2="470" stroke="#4a5568" stroke-width="1.5"/>
+      <line x1="760" y1="590" x2="760" y2="610" stroke="#4a5568" stroke-width="1.5"/>
+      <line x1="770" y1="810" x2="770" y2="830" stroke="#4a5568" stroke-width="1.5"/>
+      <line x1="775" y1="960" x2="775" y2="980" stroke="#4a5568" stroke-width="1.5"/>
+      <line x1="780" y1="1110" x2="780" y2="1130" stroke="#4a5568" stroke-width="1.5"/>
+      
+      <!-- Vertical connector on right -->
+      <line x1="750" y1="260" x2="780" y2="260" stroke="#4a5568" stroke-width="1.5"/>
+      <line x1="780" y1="260" x2="780" y2="1130" stroke="#4a5568" stroke-width="1.5"/>
+      <line x1="780" y1="1130" x2="780" y2="1180" stroke="#4a5568" stroke-width="1.5"/>
+      
+      <!-- Rejection End -->
+      <line x1="780" y1="1180" x2="780" y2="1290" stroke="#4a5568" stroke-width="2" marker-end="url(#arrowhead)"/>
+      <rect x="700" y="1295" width="160" height="50" rx="25" ry="25" fill="#c53030"/>
+      <text x="780" y="1325" text-anchor="middle" fill="white" font-weight="600" font-size="13">END (Rejected)</text>
+      
+    </svg>
+    
+    <!-- Legend -->
+    <div class="flowchart-legend">
+      <div class="legend-item">
+        <svg class="legend-shape" viewBox="0 0 40 25">
+          <rect x="2" y="2" width="36" height="21" rx="10" fill="#667eea"/>
+        </svg>
+        <span>Start/End (Terminal)</span>
+      </div>
+      <div class="legend-item">
+        <svg class="legend-shape" viewBox="0 0 40 25">
+          <rect x="2" y="2" width="36" height="21" rx="3" fill="white" stroke="#3182ce" stroke-width="2"/>
+        </svg>
+        <span>Process</span>
+      </div>
+      <div class="legend-item">
+        <svg class="legend-shape" viewBox="0 0 40 25">
+          <polygon points="20,2 38,12.5 20,23 2,12.5" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+        </svg>
+        <span>Decision</span>
+      </div>
+      <div class="legend-item">
+        <svg class="legend-shape" viewBox="0 0 40 25">
+          <polygon points="5,2 35,2 40,23 0,23" fill="#e9d8fd" stroke="#805ad5" stroke-width="2"/>
+        </svg>
+        <span>Input/Output</span>
+      </div>
+      <div class="legend-item">
+        <svg class="legend-shape" viewBox="0 0 40 25">
+          <rect x="2" y="2" width="36" height="21" rx="3" fill="#fed7d7" stroke="#c53030" stroke-width="2"/>
+        </svg>
+        <span>Rejection</span>
+      </div>
+    </div>
+  </div>
+
+  <h3>Key Flow Characteristics</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Step</th>
+        <th>Description</th>
+        <th>Purpose</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Input Validation</td>
+        <td>Validate using DTOs with class-validator</td>
+        <td>Reject malformed requests early</td>
+      </tr>
+      <tr>
+        <td>Pessimistic Locking</td>
+        <td>Card and Organization locked with SELECT FOR UPDATE</td>
+        <td>Prevent race conditions</td>
+      </tr>
+      <tr>
+        <td>Lock Order</td>
+        <td>Card locked before Organization</td>
+        <td>Prevent deadlocks</td>
+      </tr>
+      <tr>
+        <td>Automatic Resets</td>
+        <td>Daily/monthly usage counters reset on new period</td>
+        <td>Enforce spending limits correctly</td>
+      </tr>
+      <tr>
+        <td>Event-Driven</td>
+        <td>Side effects handled via events after commit</td>
+        <td>Decouple cache invalidation, logging</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <hr>
+
+  <h2 id="erd">3. Entity-Relationship Diagram (ERD)</h2>
+
+  <div class="erd-container">
+    <!-- Organization Entity -->
+    <div class="erd-entity">
+      <div class="erd-entity-header">ORGANIZATION</div>
+      <div class="erd-entity-body">
+        <div class="erd-row">
+          <div class="erd-key pk">PK</div>
+          <div class="erd-field">id: UUID</div>
+        </div>
+        <div class="erd-row">
+          <div class="erd-key"></div>
+          <div class="erd-field">name: VARCHAR(255) NOT NULL</div>
+        </div>
+        <div class="erd-row">
+          <div class="erd-key"></div>
+          <div class="erd-field">balance: DECIMAL(15,2) DEFAULT 0</div>
+        </div>
+        <div class="erd-row">
+          <div class="erd-key"></div>
+          <div class="erd-field">created_at: TIMESTAMP</div>
+        </div>
+        <div class="erd-row">
+          <div class="erd-key"></div>
+          <div class="erd-field">updated_at: TIMESTAMP</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="erd-relation">
+      <span style="font-weight: bold;">1</span>
+      <svg width="40" height="60" viewBox="0 0 40 60">
+        <line x1="20" y1="5" x2="20" y2="50" stroke="#4a5568" stroke-width="2"/>
+        <polygon points="12,45 20,55 28,45" fill="#4a5568"/>
+        <line x1="10" y1="10" x2="30" y2="10" stroke="#4a5568" stroke-width="2"/>
+      </svg>
+      <span style="font-weight: bold;">N</span>
+    </div>
+
+    <!-- Card Entity -->
+    <div class="erd-entity">
+      <div class="erd-entity-header">CARD</div>
+      <div class="erd-entity-body">
+        <div class="erd-row">
+          <div class="erd-key pk">PK</div>
+          <div class="erd-field">id: UUID</div>
+        </div>
+        <div class="erd-row">
+          <div class="erd-key fk">FK</div>
+          <div class="erd-field">organization_id: UUID NOT NULL</div>
+        </div>
+        <div class="erd-row">
+          <div class="erd-key uk">UK</div>
+          <div class="erd-field">card_number: VARCHAR(20) NOT NULL</div>
+        </div>
+        <div class="erd-row">
+          <div class="erd-key"></div>
+          <div class="erd-field">daily_limit: DECIMAL(15,2)</div>
+        </div>
+        <div class="erd-row">
+          <div class="erd-key"></div>
+          <div class="erd-field">monthly_limit: DECIMAL(15,2)</div>
+        </div>
+        <div class="erd-row">
+          <div class="erd-key"></div>
+          <div class="erd-field">daily_usage: DECIMAL(15,2) DEFAULT 0</div>
+        </div>
+        <div class="erd-row">
+          <div class="erd-key"></div>
+          <div class="erd-field">monthly_usage: DECIMAL(15,2) DEFAULT 0</div>
+        </div>
+        <div class="erd-row">
+          <div class="erd-key"></div>
+          <div class="erd-field">last_daily_reset: DATE</div>
+        </div>
+        <div class="erd-row">
+          <div class="erd-key"></div>
+          <div class="erd-field">last_monthly_reset: DATE</div>
+        </div>
+        <div class="erd-row">
+          <div class="erd-key"></div>
+          <div class="erd-field">is_active: BOOLEAN DEFAULT true</div>
+        </div>
+        <div class="erd-row">
+          <div class="erd-key"></div>
+          <div class="erd-field">created_at: TIMESTAMP</div>
+        </div>
+        <div class="erd-row">
+          <div class="erd-key"></div>
+          <div class="erd-field">updated_at: TIMESTAMP</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="erd-relation">
+      <span style="font-weight: bold;">1</span>
+      <svg width="40" height="60" viewBox="0 0 40 60">
+        <line x1="20" y1="5" x2="20" y2="50" stroke="#4a5568" stroke-width="2"/>
+        <polygon points="12,45 20,55 28,45" fill="#4a5568"/>
+        <line x1="10" y1="10" x2="30" y2="10" stroke="#4a5568" stroke-width="2"/>
+      </svg>
+      <span style="font-weight: bold;">N</span>
+    </div>
+
+    <!-- Transaction Entity -->
+    <div class="erd-entity">
+      <div class="erd-entity-header">TRANSACTION</div>
+      <div class="erd-entity-body">
+        <div class="erd-row">
+          <div class="erd-key pk">PK</div>
+          <div class="erd-field">id: UUID</div>
+        </div>
+        <div class="erd-row">
+          <div class="erd-key fk">FK</div>
+          <div class="erd-field">card_id: UUID NOT NULL</div>
+        </div>
+        <div class="erd-row">
+          <div class="erd-key fk">FK</div>
+          <div class="erd-field">organization_id: UUID NOT NULL</div>
+        </div>
+        <div class="erd-row">
+          <div class="erd-key"></div>
+          <div class="erd-field">amount: DECIMAL(15,2) NOT NULL</div>
+        </div>
+        <div class="erd-row">
+          <div class="erd-key"></div>
+          <div class="erd-field">station_id: VARCHAR(100)</div>
+        </div>
+        <div class="erd-row">
+          <div class="erd-key"></div>
+          <div class="erd-field">station_name: VARCHAR(255)</div>
+        </div>
+        <div class="erd-row">
+          <div class="erd-key"></div>
+          <div class="erd-field">status: VARCHAR(20) NOT NULL</div>
+        </div>
+        <div class="erd-row">
+          <div class="erd-key"></div>
+          <div class="erd-field">rejection_reason: VARCHAR(100)</div>
+        </div>
+        <div class="erd-row">
+          <div class="erd-key"></div>
+          <div class="erd-field">transaction_date: TIMESTAMP NOT NULL</div>
+        </div>
+        <div class="erd-row">
+          <div class="erd-key"></div>
+          <div class="erd-field">created_at: TIMESTAMP</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h3>Entity Descriptions</h3>
+  
+  <h4>Organization</h4>
+  <p>Central entity representing a company/fleet that uses the MyFuel service. Maintains a prepaid <code>balance</code> that transactions are deducted from. Can own multiple cards.</p>
+  
+  <h4>Card</h4>
+  <p>Belongs to exactly one organization. Has unique <code>card_number</code> used for identification at petrol stations. Maintains <code>daily_limit</code> and <code>monthly_limit</code> spending caps. Tracks <code>daily_usage</code> and <code>monthly_usage</code> counters. Can be deactivated via <code>is_active</code> flag.</p>
+  
+  <h4>Transaction</h4>
+  <p>Records every transaction attempt (approved or rejected). References both the card and organization for denormalization/reporting. <code>status</code> is either 'approved' or 'rejected'. <code>rejection_reason</code> explains why transaction was rejected (if applicable).</p>
+
+  <h3>Database Indexes</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Index Name</th>
+        <th>Table</th>
+        <th>Column(s)</th>
+        <th>Purpose</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>idx_cards_card_number</td>
+        <td>cards</td>
+        <td>card_number</td>
+        <td>Fast card lookup by number</td>
+      </tr>
+      <tr>
+        <td>idx_cards_organization_id</td>
+        <td>cards</td>
+        <td>organization_id</td>
+        <td>List cards by organization</td>
+      </tr>
+      <tr>
+        <td>idx_transactions_card_id</td>
+        <td>transactions</td>
+        <td>card_id</td>
+        <td>Transaction history by card</td>
+      </tr>
+      <tr>
+        <td>idx_transactions_organization_id</td>
+        <td>transactions</td>
+        <td>organization_id</td>
+        <td>Transaction history by organization</td>
+      </tr>
+      <tr>
+        <td>idx_transactions_status</td>
+        <td>transactions</td>
+        <td>status</td>
+        <td>Filter by approved/rejected</td>
+      </tr>
+      <tr>
+        <td>idx_transactions_date</td>
+        <td>transactions</td>
+        <td>transaction_date</td>
+        <td>Date range queries</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <hr>
+
+  <h2 id="architecture">4. System Architecture Design</h2>
+
+  <div class="arch-container">
+    <div style="text-align: center; color: #4a5568; margin-bottom: 20px;">
+      <strong>External Client</strong>
+      <div style="font-size: 2em;">&#9981;</div>
+      <div>Petrol Station</div>
+    </div>
+
+    <div style="text-align: center; margin: 15px 0;">
+      <svg width="40" height="40" viewBox="0 0 40 40">
+        <path d="M20 5 L20 30 M12 22 L20 30 L28 22" stroke="#4a5568" stroke-width="2" fill="none"/>
+      </svg>
+      <div style="font-size: 0.8em; color: #718096;">HTTPS POST</div>
+    </div>
+
+    <div class="arch-layer">
+      <div class="arch-layer-header">API Layer - NestJS Application</div>
+      <div class="arch-layer-content">
+        <div class="arch-component">Validation Pipe</div>
+        <div class="arch-component">Request Logger MW</div>
+        <div class="arch-component">Logging Interceptor</div>
+        <div class="arch-component">Exception Filter</div>
+      </div>
+      <div class="arch-layer-content">
+        <div class="arch-component primary">Transactions Controller</div>
+        <div class="arch-component primary">Organizations Controller</div>
+        <div class="arch-component primary">Cards Controller</div>
+      </div>
+      <div class="arch-layer-content">
+        <div class="arch-component primary">Transactions Service</div>
+        <div class="arch-component primary">Organizations Service</div>
+        <div class="arch-component primary">Cards Service</div>
+      </div>
+      <div class="arch-layer-content">
+        <div class="arch-component">Event Emitter</div>
+        <div class="arch-component">Transaction Listeners</div>
+      </div>
+    </div>
+
+    <div style="text-align: center; margin: 15px 0;">
+      <svg width="40" height="40" viewBox="0 0 40 40">
+        <path d="M20 5 L20 30 M12 22 L20 30 L28 22" stroke="#4a5568" stroke-width="2" fill="none"/>
+      </svg>
+    </div>
+
+    <div class="arch-databases">
+      <div class="arch-db">
+        <div class="arch-db-icon">&#128024;</div>
+        <div><strong>PostgreSQL 15</strong></div>
+        <div style="font-size: 0.85em; color: #718096; margin-top: 8px;">
+          Primary Database<br>
+          Row-Level Locking<br>
+          ACID Transactions
+        </div>
+      </div>
+      <div class="arch-db redis">
+        <div class="arch-db-icon">&#9889;</div>
+        <div><strong>Redis 7</strong></div>
+        <div style="font-size: 0.85em; color: #718096; margin-top: 8px;">
+          Cache Layer<br>
+          TTL: 300 seconds<br>
+          Card & Org Lookups
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h3>Architecture Components</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Layer</th>
+        <th>Component</th>
+        <th>Responsibility</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td rowspan="4">Middleware</td>
+        <td>Validation Pipe</td>
+        <td>Validates all incoming requests using class-validator DTOs</td>
+      </tr>
+      <tr>
+        <td>Request Logger</td>
+        <td>Logs every HTTP request with timing and request IDs</td>
+      </tr>
+      <tr>
+        <td>Logging Interceptor</td>
+        <td>Logs controller method execution</td>
+      </tr>
+      <tr>
+        <td>Exception Filter</td>
+        <td>Standardizes error responses</td>
+      </tr>
+      <tr>
+        <td rowspan="2">Controllers</td>
+        <td>Transactions Controller</td>
+        <td>Webhook endpoint, transaction listing</td>
+      </tr>
+      <tr>
+        <td>Organizations/Cards Controllers</td>
+        <td>CRUD operations for entities</td>
+      </tr>
+      <tr>
+        <td rowspan="2">Services</td>
+        <td>Transactions Service</td>
+        <td>Core business logic, validation, locking</td>
+      </tr>
+      <tr>
+        <td>Organizations/Cards Services</td>
+        <td>Entity management, caching</td>
+      </tr>
+      <tr>
+        <td rowspan="2">Data Layer</td>
+        <td>PostgreSQL</td>
+        <td>Primary data store with ACID compliance</td>
+      </tr>
+      <tr>
+        <td>Redis</td>
+        <td>Caching frequently accessed data</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <hr>
+
+  <h2 id="scalability">5. Scalability Considerations</h2>
+
+  <h3>Concurrency Handling</h3>
+
+  <div class="info-box warning">
+    <strong>Problem:</strong> Multiple concurrent transactions for the same card/organization can cause race conditions:
+    <ul>
+      <li>Double spending (both see balance=1000, both deduct 600 &#8594; negative balance)</li>
+      <li>Limit violations (both see usage=400, both add 100 &#8594; exceeds 500 limit)</li>
+    </ul>
+  </div>
+
+  <div class="info-box success">
+    <strong>Solution:</strong> Pessimistic Locking with consistent lock ordering - Card is always locked before Organization to prevent deadlocks.
+  </div>
+
+  <pre><code><span class="keyword">async</span> processTransaction(dto) {
+  <span class="keyword">return</span> <span class="keyword">this</span>.dataSource.transaction(<span class="keyword">async</span> (manager) => {
+    <span class="comment">// 1. Lock card FIRST</span>
+    <span class="keyword">const</span> card = <span class="keyword">await</span> manager.findOne(Card, {
+      where: { cardNumber: dto.cardNumber },
+      lock: { mode: <span class="string">'pessimistic_write'</span> }
+    });
+    
+    <span class="comment">// 2. Lock organization SECOND</span>
+    <span class="keyword">const</span> org = <span class="keyword">await</span> manager.findOne(Organization, {
+      where: { id: card.organizationId },
+      lock: { mode: <span class="string">'pessimistic_write'</span> }
+    });
+    
+    <span class="comment">// 3. Process transaction...</span>
+  });
+}</code></pre>
+
+  <h3>Why Pessimistic Over Optimistic Locking</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Criteria</th>
+        <th>Pessimistic</th>
+        <th>Optimistic</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Correctness</td>
+        <td>&#10004; Guaranteed</td>
+        <td>&#9888; Requires retries</td>
+      </tr>
+      <tr>
+        <td>Contention</td>
+        <td>&#10004; Handled via queuing</td>
+        <td>&#10008; Retry storms</td>
+      </tr>
+      <tr>
+        <td>Complexity</td>
+        <td>&#10004; Simple</td>
+        <td>&#10008; Version management</td>
+      </tr>
+      <tr>
+        <td>Performance</td>
+        <td>&#10004; Short lock duration</td>
+        <td>&#10008; Failed retries expensive</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p><strong>Decision:</strong> Pessimistic locking because financial correctness is paramount and lock duration is minimal.</p>
+
+  <h3>Horizontal Scaling</h3>
+  
+  <ul>
+    <li><strong>Stateless API Servers:</strong> Any instance can handle any request</li>
+    <li><strong>Database Locking:</strong> PostgreSQL handles concurrency at the database level</li>
+    <li><strong>Redis Cluster:</strong> Shared cache across all instances</li>
+  </ul>
+
+  <hr>
+
+  <h2 id="future">6. Future Extensions</h2>
+
+  <p>The architecture supports the following future enhancements:</p>
+
+  <h3>Additional Limit Types</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>Implementation</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Weekly limits</td>
+        <td>Add weekly_limit, weekly_usage, last_weekly_reset to Card entity</td>
+      </tr>
+      <tr>
+        <td>Vehicle-based limits</td>
+        <td>Create Vehicle entity linked to Card</td>
+      </tr>
+      <tr>
+        <td>Organizational aggregate limits</td>
+        <td>Add daily_aggregate_limit to Organization</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>Historical Tracking</h3>
+  <ul>
+    <li><strong>Balance history:</strong> Create balance_history table with triggers</li>
+    <li><strong>Limit change audit:</strong> Version tracking for limit modifications</li>
+    <li><strong>Transaction audit trail:</strong> Already stored in transactions table</li>
+  </ul>
+
+  <h3>Performance Optimizations</h3>
+  <ul>
+    <li><strong>Read replicas:</strong> Route read queries to replica for reporting</li>
+    <li><strong>Partitioned tables:</strong> Partition transactions by date for efficient archival</li>
+    <li><strong>Connection pooling:</strong> PgBouncer for high connection scenarios</li>
+  </ul>
+
+  <hr>
+
+  <h2>Appendix: Rejection Codes</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Code</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>card_not_found</code></td>
+        <td>Card number does not exist in the system</td>
+      </tr>
+      <tr>
+        <td><code>card_inactive</code></td>
+        <td>Card has been deactivated</td>
+      </tr>
+      <tr>
+        <td><code>insufficient_balance</code></td>
+        <td>Organization balance is less than transaction amount</td>
+      </tr>
+      <tr>
+        <td><code>daily_limit_exceeded</code></td>
+        <td>Transaction would exceed card's daily spending limit</td>
+      </tr>
+      <tr>
+        <td><code>monthly_limit_exceeded</code></td>
+        <td>Transaction would exceed card's monthly spending limit</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <hr>
+
+  <p style="text-align: center; color: #718096; margin-top: 50px;">
+    <strong>Document Version:</strong> 1.0<br>
+    <strong>Date:</strong> February 2026<br>
+    <strong>Technical Assessment Submission</strong>
+  </p>
+
+</body>
+</html>
